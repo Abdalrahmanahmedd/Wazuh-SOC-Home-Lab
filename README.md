@@ -10,23 +10,23 @@
 
 This repository documents the development of a hands-on Security Operations Center (SOC) home lab using **Wazuh SIEM/XDR**.
 
-The purpose of this project is to build a practical security monitoring environment where I can explore how SOC operations work, from endpoint monitoring and log collection to security event detection, alert investigation, and automation.
+The project focuses on building and operating a practical security monitoring environment, covering the complete workflow from SIEM deployment and endpoint integration to security event collection, monitoring, detection engineering, and alert investigation.
 
-Rather than focusing only on theoretical concepts, this project emphasizes practical implementation, configuration, testing, and documenting the entire process.
+Rather than focusing only on theoretical concepts, this project emphasizes hands-on implementation, configuration, controlled testing, and technical documentation.
 
-The lab is being developed incrementally, with each phase introducing new capabilities and security monitoring scenarios.
+The lab is developed incrementally, with each phase introducing new security monitoring capabilities and practical SOC scenarios.
 
 ## Project Objectives
 
 - Deploy and configure a centralized Wazuh SIEM/XDR environment.
 - Integrate Windows endpoints with the Wazuh server.
-- Implement Sysmon for enhanced Windows telemetry collection.
+- Implement Sysmon for enhanced Windows endpoint telemetry.
 - Configure File Integrity Monitoring (FIM).
-- Develop and customize Wazuh detection rules.
-- Build security dashboards and visualize endpoint activity.
-- Simulate security events and investigate generated alerts.
-- Explore automation opportunities using the Wazuh API.
-- Develop practical SOC investigation and detection engineering skills.
+- Develop and test custom Wazuh detection rules.
+- Build customized security dashboards and visualizations.
+- Monitor Windows security events and investigate generated alerts.
+- Simulate security-related activities in a controlled environment.
+- Explore security automation using the Wazuh API and Python.
 
 ## Lab Architecture
 
@@ -43,27 +43,30 @@ The environment is hosted on a Windows 11 laptop using Oracle VirtualBox.
 | Endpoint | Windows 10 Pro |
 | Endpoint Telemetry | Microsoft Sysmon |
 | Sysmon Configuration | Olaf Hartong's Sysmon Modular configuration |
+| Data Visualization | Wazuh Dashboard / OpenSearch |
 | Automation | Python / Wazuh API (planned) |
 
 ### Architecture Overview
 
 ```text
-                  Windows 11 Host
-                        |
-                   VirtualBox
-                        |
-              ---------------------
-              |                   |
-         Ubuntu Server       Windows 10 Pro
-         Wazuh Server        Wazuh Agent
-         Wazuh Indexer       Microsoft Sysmon
-         Wazuh Dashboard          |
-              |                   |
-              |<---- Events ------|
+                    Windows 11 Host
+                          |
+                     VirtualBox
+                          |
+              -------------------------
+              |                       |
+         Ubuntu Server           Windows 10 Pro
+         Wazuh Server            Wazuh Agent
+         Wazuh Indexer           Microsoft Sysmon
+         Wazuh Dashboard              |
+              |                       |
+              |<------ Events --------|
               |
        Centralized Monitoring
               |
-       Detection & Analysis
+       Security Event Analysis
+              |
+       Detection Engineering
               |
        SOC Investigation
               |
@@ -81,12 +84,12 @@ The project is divided into documented implementation phases.
 - Prepared the Ubuntu Server virtual machine.
 - Installed the Wazuh all-in-one deployment.
 - Accessed the Wazuh Dashboard.
-- Retrieved and secured the generated credentials.
+- Retrieved and secured generated credentials.
 - Enabled Wazuh archives.
 - Configured Filebeat to process archived events.
 - Created an archive index pattern and verified collected events.
 
-Documentation: [Part 01 – Wazuh Server Deployment and Configuration](Documentation/SOC_Home_Lab_Part_01_Wazuh_Server_Deployment_and_Configuration.pdf)
+**Documentation:** [Part 01 – Wazuh Server Deployment and Configuration](Documentation/SOC_Home_Lab_Part_01_Wazuh_Server_Deployment_and_Configuration.pdf)
 
 ### Phase 02 – Agent Deployment and Sysmon Integration
 
@@ -97,47 +100,58 @@ Documentation: [Part 01 – Wazuh Server Deployment and Configuration](Documenta
 - Connected the endpoint to the centralized Wazuh server.
 - Installed Microsoft Sysmon.
 - Integrated Sysmon event collection with the Wazuh agent.
-- Configured an external Sysmon configuration to improve endpoint telemetry.
+- Configured Olaf Hartong's Sysmon configuration to improve endpoint telemetry.
 
-Documentation: [Part 02 – Agent Deployment and Sysmon Integration](Documentation/SOC_Home_Lab_Part_02_Agent_Deployment_and_Sysmon_Integration.pdf)
+**Documentation:** [Part 02 – Agent Deployment and Sysmon Integration](Documentation/SOC_Home_Lab_Part_02_Agent_Deployment_and_Sysmon_Integration.pdf)
 
 ### Phase 03 – Wazuh Dashboard Creation and Customization
 
 **Status:** Completed
 
-- Explored the Wazuh Dashboard and its monitoring capabilities.
+- Explored Wazuh Dashboard monitoring capabilities.
 - Worked with Wazuh alert and archive data.
-- Created a customized dashboard.
+- Created a customized security dashboard.
 - Developed visualizations for monitoring Windows security activity.
 - Built queries to identify important Windows security events.
 
-Documentation: [Part 03 – Wazuh Dashboard Creation and Customization](Documentation/SOC_Home_Lab_Part_03_Wazuh_Dashboard_Creation_and_Customization.pdf)
+**Documentation:** [Part 03 – Wazuh Dashboard Creation and Customization](Documentation/SOC_Home_Lab_Part_03_Wazuh_Dashboard_Creation_and_Customization.pdf)
 
 ### Phase 04 – File Integrity Monitoring and Custom Detection Rules
 
-**Status:** In Progress
+**Status:** Completed
 
-Planned implementation:
+- Configured File Integrity Monitoring (FIM) on the Windows endpoint.
+- Monitored a dedicated directory for real-time file changes.
+- Tested file modification detection and verified generated FIM events.
+- Developed a custom Wazuh detection rule using XML.
+- Implemented detection logic for Windows Guest account enablement.
+- Used Windows Security Event ID 4722 as the detection indicator.
+- Tested the custom rule and verified the generated alert in the Wazuh Alerts index.
 
-- Configure File Integrity Monitoring (FIM).
-- Monitor selected Windows directories.
-- Detect file creation, modification, and deletion.
-- Generate and analyze FIM alerts.
-- Develop custom Wazuh detection rules.
-- Test detection logic using controlled security scenarios.
+**Documentation:** [Part 04 – File Integrity Monitoring and Custom Detection Rules](Documentation/SOC_Home_Lab_Part_04_File_Integrity_Monitoring_and_Custom_Detection_Rules.pdf)
 
-Documentation: Coming soon.
+**Custom Detection Rule:** [Windows Guest Account Enabled – Rule 100472](Custom-Rules/windows-guest-account-enabled.xml)
 
-### Future Phases
+## Custom Detection Rules
 
-Additional capabilities will be introduced as the lab develops:
+This section contains custom Wazuh detection rules developed and tested as part of the lab.
 
-- Controlled attack simulations.
-- Windows security event investigations.
-- Custom detection engineering.
-- Alert triage and incident investigation.
-- Wazuh API integration.
-- Python-based security automation.
+| Rule ID | Detection | Event ID | Severity |
+|---|---|---|---|
+| 100472 | Windows Guest account enabled | 4722 | 10 |
+
+### Windows Guest Account Enabled
+
+**Detection objective:** Identify when the built-in Windows Guest account is enabled.
+
+**Detection logic:**
+- Monitor Windows Security Event ID 4722.
+- Inspect the affected account using `win.eventdata.targetUserName`.
+- Match the account name against `Guest`, ignoring capitalization.
+
+**Validation:** Enabled the Guest account in the Windows endpoint and verified that Wazuh generated an alert matching custom rule ID `100472`.
+
+**Rule file:** [windows-guest-account-enabled.xml](Custom-Rules/windows-guest-account-enabled.xml)
 
 ## Technologies and Tools
 
@@ -147,11 +161,13 @@ Additional capabilities will be introduced as the lab develops:
 | Ubuntu Server | Wazuh server infrastructure |
 | Windows 10 | Monitored endpoint |
 | Windows 11 | Host operating system |
-| VirtualBox | Virtual machine management |
-| Microsoft Sysmon | Detailed Windows telemetry |
+| Oracle VirtualBox | Virtual machine management |
+| Microsoft Sysmon | Detailed Windows endpoint telemetry |
 | OpenSearch | Security data indexing and visualization |
 | PowerShell | Windows administration and testing |
-| Python | Future security automation |
+| XML | Custom detection rule development |
+| Python | Planned security automation |
+| Wazuh API | Planned security automation and integration |
 
 ## Repository Structure
 
@@ -161,10 +177,10 @@ Wazuh-SOC-Home-Lab/
 ├── README.md
 │
 ├── Documentation/
-│   ├── Part_01_Wazuh_Server_Deployment.pdf
-│   ├── Part_02_Agent_Deployment_and_Sysmon.pdf
-│   ├── Part_03_Dashboard_Creation.pdf
-│   └── Part_04_FIM_and_Custom_Rules.pdf
+│   ├── SOC_Home_Lab_Part_01_Wazuh_Server_Deployment_and_Configuration.pdf
+│   ├── SOC_Home_Lab_Part_02_Agent_Deployment_and_Sysmon_Integration.pdf
+│   ├── Part_03_Wazuh_Dashboard_Creation_and_Customization.pdf
+│   └── SOC_Home_Lab_Part_04_File_Integrity_Monitoring_and_Custom_Detection_Rules.pdf
 │
 ├── Screenshots/
 │   ├── Architecture/
@@ -174,23 +190,40 @@ Wazuh-SOC-Home-Lab/
 │   └── Dashboards/
 │
 ├── Custom-Rules/
+│   ├── README.md
+│   └── windows-guest-account-enabled.xml
+│
 ├── Attack-Simulations/
+│
 ├── Investigations/
+│
 └── Automation/
 ```
 
-## Learning Outcomes
+## Practical Skills Demonstrated
 
-Through this project, I aim to strengthen my practical understanding of:
+Through this project, I have gained hands-on experience with:
 
 - SIEM deployment and administration.
-- Endpoint telemetry and centralized log management.
+- Windows endpoint integration and monitoring.
+- Sysmon telemetry collection.
+- Centralized security event and log management.
+- File Integrity Monitoring configuration and testing.
+- Custom detection rule development and validation.
 - Windows security event analysis.
-- File integrity monitoring.
-- Detection engineering and rule development.
-- SOC alert triage and investigation.
-- Security monitoring and visualization.
-- Security automation and API integration.
+- Security dashboards and data visualization.
+- Detection engineering fundamentals.
+
+## Future Development
+
+The lab will continue to evolve with additional SOC capabilities, including:
+
+- Controlled attack simulations.
+- Advanced Windows security event investigations.
+- Additional custom detection rules.
+- Alert triage and incident investigation workflows.
+- Wazuh API integration.
+- Python-based security automation.
 
 ## Disclaimer
 
