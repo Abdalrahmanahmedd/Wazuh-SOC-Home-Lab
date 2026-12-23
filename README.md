@@ -153,7 +153,7 @@ The project is divided into documented implementation phases.
 
 ### Linux Endpoint Integration – Ubuntu and Sysmon for Linux
 
-**Status:** In Progress
+**Status:** Completed
 
 Expanding the lab to support Linux endpoint monitoring alongside the existing Windows environment.
 
@@ -169,7 +169,6 @@ Expanding the lab to support Linux endpoint monitoring alongside the existing Wi
 
 **Documentation:** [Linux Endpoint Deployment and Sysmon Integration](Documentation/SOC_Home_Lab_Linux_Endpoint_and_Sysmon_Integration.pdf)
 
-*Note: Linux integration and event collection are being implemented and validated. The listed monitoring capabilities will be considered completed after successful testing.*
 
 ### Phase 05 – Wazuh Active Response
 
