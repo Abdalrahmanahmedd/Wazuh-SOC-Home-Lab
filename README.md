@@ -2,7 +2,7 @@
 
 ![Wazuh](https://img.shields.io/badge/SIEM-Wazuh-blue)
 ![Platform](https://img.shields.io/badge/Platform-VirtualBox-orange)
-![OS](https://img.shields.io/badge/Endpoint-Windows_10-blue)
+![Endpoints](https://img.shields.io/badge/Endpoints-Windows%20%7C%20Linux-blue)
 ![Focus](https://img.shields.io/badge/Focus-Blue_Team%20%7C%20SOC-green)
 ![Status](https://img.shields.io/badge/Project-In_Progress-yellow)
 
@@ -12,6 +12,8 @@ This repository documents the development of a hands-on Security Operations Cent
 
 The project focuses on building and operating a practical security monitoring environment, covering the complete workflow from SIEM deployment and endpoint integration to security event collection, monitoring, detection engineering, and alert investigation.
 
+The lab supports both **Windows and Linux endpoint monitoring**, using Microsoft Sysmon on Windows and Sysmon for Linux to collect additional endpoint telemetry.
+
 Rather than focusing only on theoretical concepts, this project emphasizes hands-on implementation, configuration, controlled testing, and technical documentation.
 
 The lab is developed incrementally, with each phase introducing new security monitoring capabilities and practical SOC scenarios.
@@ -19,18 +21,24 @@ The lab is developed incrementally, with each phase introducing new security mon
 ## Project Objectives
 
 - Deploy and configure a centralized Wazuh SIEM/XDR environment.
-- Integrate Windows endpoints with the Wazuh server.
-- Implement Sysmon for enhanced Windows endpoint telemetry.
+- Integrate Windows and Linux endpoints with the Wazuh server.
+- Implement Sysmon on Windows and Linux for enhanced endpoint telemetry.
 - Configure File Integrity Monitoring (FIM).
 - Develop and test custom Wazuh detection rules.
 - Build customized security dashboards and visualizations.
-- Monitor Windows security events and investigate generated alerts.
+- Monitor security events across different operating systems.
+- Investigate generated security alerts and endpoint activities.
 - Simulate security-related activities in a controlled environment.
 - Explore security automation using the Wazuh API and Python.
+- Implement automated endpoint responses using Wazuh Active Response.
 
 ## Lab Architecture
 
 The environment is hosted on a Windows 11 laptop using Oracle VirtualBox.
+
+The lab uses a centralized Wazuh server to monitor different endpoint operating systems.
+
+Due to available hardware resources, the Windows and Linux endpoint virtual machines are operated **one at a time**, while the Wazuh Server remains available for centralized monitoring.
 
 ### Infrastructure
 
@@ -40,9 +48,13 @@ The environment is hosted on a Windows 11 laptop using Oracle VirtualBox.
 | Virtualization | Oracle VirtualBox |
 | SIEM/XDR Platform | Wazuh 4.14 |
 | Wazuh Server | Ubuntu Server |
-| Endpoint | Windows 10 Pro |
-| Endpoint Telemetry | Microsoft Sysmon |
-| Sysmon Configuration | Olaf Hartong's Sysmon Modular configuration |
+| Windows Endpoint | Windows 10 Pro |
+| Linux Endpoint | Ubuntu Server |
+| Windows Endpoint Telemetry | Microsoft Sysmon |
+| Linux Endpoint Telemetry | Sysmon for Linux |
+| Windows Sysmon Configuration | Olaf Hartong's Sysmon Modular configuration |
+| Linux Sysmon Configuration | Microsoft MSTIC-Sysmon collect-all.xml |
+| Remote Connectivity | Tailscale |
 | Data Visualization | Wazuh Dashboard / OpenSearch |
 | Automation | Python / Wazuh API (planned) |
 
@@ -53,25 +65,32 @@ The environment is hosted on a Windows 11 laptop using Oracle VirtualBox.
                           |
                      VirtualBox
                           |
-              -------------------------
+              +-----------+-----------+
               |                       |
-         Ubuntu Server           Windows 10 Pro
-         Wazuh Server            Wazuh Agent
-         Wazuh Indexer           Microsoft Sysmon
-         Wazuh Dashboard              |
-              |                       |
-              |<------ Events --------|
-              |
-       Centralized Monitoring
-              |
-       Security Event Analysis
-              |
-       Detection Engineering
-              |
-       SOC Investigation
-              |
-       Future Automation
+         Ubuntu Server           Endpoint VMs
+         Wazuh Server                  |
+         Wazuh Indexer          +------+------+
+         Wazuh Dashboard        |             |
+              |             Windows 10    Ubuntu Linux
+              |             (Option 1)    (Option 2)
+              |                 |             |
+              |             Wazuh Agent   Wazuh Agent
+              |             Windows Sysmon Linux Sysmon
+              |                 |             |
+              +-----------------+-------------+
+                          |
+                  Centralized Monitoring
+                          |
+                  Security Event Analysis
+                          |
+                  Detection Engineering
+                          |
+                    SOC Investigation
+                          |
+                   Future Automation
 ```
+
+**Resource Consideration:** Only one endpoint VM (Windows or Linux) runs at a time to maintain sufficient resources for the Wazuh Server.
 
 ## Implementation Roadmap
 
@@ -132,6 +151,36 @@ The project is divided into documented implementation phases.
 
 **Custom Detection Rule:** [Windows Guest Account Enabled – Rule 100472](Custom-Rules/windows-guest-account-enabled.xml)
 
+### Linux Endpoint Integration – Ubuntu and Sysmon for Linux
+
+**Status:** In Progress
+
+Expanding the lab to support Linux endpoint monitoring alongside the existing Windows environment.
+
+- Created a dedicated Ubuntu Server virtual machine for Linux endpoint monitoring.
+- Allocated 2 GB RAM, 3 CPU cores, and 40 GB of virtual disk space.
+- Configured OpenSSH for remote administration.
+- Integrated Tailscale for remote connectivity.
+- Prepared the Ubuntu environment and updated installed packages.
+- Installed the Wazuh Linux agent for centralized endpoint monitoring.
+- Installed Sysmon for Linux using Microsoft's official package repository.
+- Configured Sysmon using the Microsoft MSTIC-Sysmon `collect-all.xml` configuration.
+- Verified Sysmon event generation and collection through Wazuh Archives.
+
+**Documentation:** [Linux Endpoint Deployment and Sysmon Integration](Documentation/SOC_Home_Lab_Linux_Endpoint_and_Sysmon_Integration.pdf)
+
+*Note: Linux integration and event collection are being implemented and validated. The listed monitoring capabilities will be considered completed after successful testing.*
+
+### Phase 05 – Wazuh Active Response
+
+**Status:** Planned
+
+- Explore Wazuh Active Response capabilities.
+- Configure automated responses to selected security events.
+- Develop and test response scripts.
+- Validate automated response execution on monitored endpoints.
+- Investigate the integration of automated response workflows across Windows and Linux.
+
 ## Custom Detection Rules
 
 This section contains custom Wazuh detection rules developed and tested as part of the lab.
@@ -145,6 +194,7 @@ This section contains custom Wazuh detection rules developed and tested as part 
 **Detection objective:** Identify when the built-in Windows Guest account is enabled.
 
 **Detection logic:**
+
 - Monitor Windows Security Event ID 4722.
 - Inspect the affected account using `win.eventdata.targetUserName`.
 - Match the account name against `Guest`, ignoring capitalization.
@@ -158,14 +208,18 @@ This section contains custom Wazuh detection rules developed and tested as part 
 | Technology | Purpose |
 |---|---|
 | Wazuh | SIEM/XDR and endpoint monitoring |
-| Ubuntu Server | Wazuh server infrastructure |
-| Windows 10 | Monitored endpoint |
+| Ubuntu Server | Wazuh server infrastructure and Linux endpoint |
+| Windows 10 | Monitored Windows endpoint |
 | Windows 11 | Host operating system |
 | Oracle VirtualBox | Virtual machine management |
 | Microsoft Sysmon | Detailed Windows endpoint telemetry |
+| Sysmon for Linux | Detailed Linux endpoint telemetry |
 | OpenSearch | Security data indexing and visualization |
+| Tailscale | Private network connectivity and remote administration |
+| OpenSSH | Remote Linux administration |
 | PowerShell | Windows administration and testing |
-| XML | Custom detection rule development |
+| Bash | Linux administration and testing |
+| XML | Sysmon configuration and custom detection rule development |
 | Python | Planned security automation |
 | Wazuh API | Planned security automation and integration |
 
@@ -180,7 +234,8 @@ Wazuh-SOC-Home-Lab/
 │   ├── SOC_Home_Lab_Part_01_Wazuh_Server_Deployment_and_Configuration.pdf
 │   ├── SOC_Home_Lab_Part_02_Agent_Deployment_and_Sysmon_Integration.pdf
 │   ├── Part_03_Wazuh_Dashboard_Creation_and_Customization.pdf
-│   └── SOC_Home_Lab_Part_04_File_Integrity_Monitoring_and_Custom_Detection_Rules.pdf
+│   ├── SOC_Home_Lab_Part_04_File_Integrity_Monitoring_and_Custom_Detection_Rules.pdf
+│   └── SOC_Home_Lab_Linux_Endpoint_and_Sysmon_Integration.pdf
 │
 ├── Screenshots/
 │   ├── Architecture/
@@ -213,17 +268,21 @@ Through this project, I have gained hands-on experience with:
 - Windows security event analysis.
 - Security dashboards and data visualization.
 - Detection engineering fundamentals.
+- Linux endpoint administration and monitoring (in progress).
+- Cross-platform security monitoring (in progress).
 
 ## Future Development
 
 The lab will continue to evolve with additional SOC capabilities, including:
 
 - Controlled attack simulations.
-- Advanced Windows security event investigations.
+- Advanced Windows and Linux security event investigations.
 - Additional custom detection rules.
 - Alert triage and incident investigation workflows.
 - Wazuh API integration.
 - Python-based security automation.
+- Wazuh Active Response implementation.
+- Automated endpoint response testing across Windows and Linux.
 
 ## Disclaimer
 
