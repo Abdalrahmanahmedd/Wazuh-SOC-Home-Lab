@@ -23,7 +23,7 @@ The lab is developed incrementally, with each phase introducing new security mon
 - Deploy and configure a centralized Wazuh SIEM/XDR environment.
 - Integrate Windows and Linux endpoints with the Wazuh server.
 - Implement Sysmon on Windows and Linux for enhanced endpoint telemetry.
-- Configure File Integrity Monitoring (FIM).
+- Configure File Integrity Monitoring (FIM) across Windows and Linux endpoints.
 - Develop and test custom Wazuh detection rules.
 - Build customized security dashboards and visualizations.
 - Monitor security events across different operating systems.
@@ -63,31 +63,31 @@ Due to available hardware resources, the Windows and Linux endpoint virtual mach
 ```text
                     Windows 11 Host
                           |
-                     VirtualBox
+                      VirtualBox
                           |
-              +-----------+-----------+
-              |                       |
-         Ubuntu Server           Endpoint VMs
-         Wazuh Server                  |
-         Wazuh Indexer          +------+------+
-         Wazuh Dashboard        |             |
-              |             Windows 10    Ubuntu Linux
-              |             (Option 1)    (Option 2)
-              |                 |             |
-              |             Wazuh Agent   Wazuh Agent
-              |             Windows Sysmon Linux Sysmon
-              |                 |             |
-              +-----------------+-------------+
+               +-----------+-----------+
+               |                       |
+          Ubuntu Server           Endpoint VMs
+          Wazuh Server                  |
+          Wazuh Indexer          +------+------+
+          Wazuh Dashboard        |             |
+               |             Windows 10    Ubuntu Linux
+               |             (Option 1)    (Option 2)
+               |                 |             |
+               |             Wazuh Agent   Wazuh Agent
+               |             Windows Sysmon Linux Sysmon
+               |                 |             |
+               +-----------------+-------------+
                           |
-                  Centralized Monitoring
+                   Centralized Monitoring
                           |
-                  Security Event Analysis
+                   Security Event Analysis
                           |
-                  Detection Engineering
+                   Detection Engineering
                           |
-                    SOC Investigation
+                     SOC Investigation
                           |
-                   Future Automation
+                    Future Automation
 ```
 
 **Resource Consideration:** Only one endpoint VM (Windows or Linux) runs at a time to maintain sufficient resources for the Wazuh Server.
@@ -139,9 +139,18 @@ The project is divided into documented implementation phases.
 
 **Status:** Completed
 
+**Windows FIM:**
 - Configured File Integrity Monitoring (FIM) on the Windows endpoint.
-- Monitored a dedicated directory for real-time file changes.
-- Tested file modification detection and verified generated FIM events.
+- Added `C:\Company Data` as a real-time monitored directory.
+- Modified a test file and verified the generated FIM event in the Wazuh Dashboard.
+
+**Linux FIM:**
+- Configured File Integrity Monitoring on the Linux endpoint.
+- Added `/opt/company-data` as a real-time monitored directory.
+- Created a test file named `payroll.txt`.
+- Modified the test file and verified the generated FIM event in the Wazuh Dashboard.
+
+**Custom Detection Rules:**
 - Developed a custom Wazuh detection rule using XML.
 - Implemented detection logic for Windows Guest account enablement.
 - Used Windows Security Event ID 4722 as the detection indicator.
@@ -168,7 +177,6 @@ Expanding the lab to support Linux endpoint monitoring alongside the existing Wi
 - Verified Sysmon event generation and collection through Wazuh Archives.
 
 **Documentation:** [Linux Endpoint Deployment and Sysmon Integration](Documentation/SOC_Home_Lab_Linux_Endpoint_and_Sysmon_Integration.pdf)
-
 
 ### Phase 05 – Wazuh Active Response
 
@@ -260,15 +268,16 @@ Through this project, I have gained hands-on experience with:
 
 - SIEM deployment and administration.
 - Windows endpoint integration and monitoring.
-- Sysmon telemetry collection.
+- Linux endpoint integration and monitoring.
+- Sysmon telemetry collection on Windows and Linux.
 - Centralized security event and log management.
-- File Integrity Monitoring configuration and testing.
+- Cross-platform File Integrity Monitoring configuration and testing.
 - Custom detection rule development and validation.
 - Windows security event analysis.
 - Security dashboards and data visualization.
 - Detection engineering fundamentals.
-- Linux endpoint administration and monitoring (in progress).
-- Cross-platform security monitoring (in progress).
+- Linux endpoint administration and monitoring.
+- Cross-platform security monitoring.
 
 ## Future Development
 
