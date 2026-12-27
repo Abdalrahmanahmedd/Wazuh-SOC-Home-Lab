@@ -10,9 +10,11 @@
 
 This repository documents the development of a hands-on Security Operations Center (SOC) home lab using **Wazuh SIEM/XDR**.
 
-The project focuses on building and operating a practical security monitoring environment, covering the complete workflow from SIEM deployment and endpoint integration to security event collection, monitoring, detection engineering, and alert investigation.
+The project focuses on building and operating a practical security monitoring environment, covering the complete workflow from SIEM deployment and endpoint integration to security event collection, monitoring, detection engineering, alert investigation, and automated incident response.
 
 The lab supports both **Windows and Linux endpoint monitoring**, using Microsoft Sysmon on Windows and Sysmon for Linux to collect additional endpoint telemetry.
+
+Beyond monitoring and detection, the project explores how security events can trigger automated responses. This includes implementing Wazuh Active Response to automatically block source IP addresses associated with detected SSH brute-force activity.
 
 Rather than focusing only on theoretical concepts, this project emphasizes hands-on implementation, configuration, controlled testing, and technical documentation.
 
@@ -29,8 +31,8 @@ The lab is developed incrementally, with each phase introducing new security mon
 - Monitor security events across different operating systems.
 - Investigate generated security alerts and endpoint activities.
 - Simulate security-related activities in a controlled environment.
-- Explore security automation using the Wazuh API and Python.
 - Implement automated endpoint responses using Wazuh Active Response.
+- Explore security automation using the Wazuh API and Python.
 
 ## Lab Architecture
 
@@ -56,36 +58,39 @@ Due to available hardware resources, the Windows and Linux endpoint virtual mach
 | Linux Sysmon Configuration | Microsoft MSTIC-Sysmon collect-all.xml |
 | Remote Connectivity | Tailscale |
 | Data Visualization | Wazuh Dashboard / OpenSearch |
+| Automated Response | Wazuh Active Response / firewall-drop |
 | Automation | Python / Wazuh API (planned) |
 
 ### Architecture Overview
 
 ```text
-                    Windows 11 Host
+                     Windows 11 Host
                           |
-                      VirtualBox
+                       VirtualBox
                           |
-               +-----------+-----------+
-               |                       |
-          Ubuntu Server           Endpoint VMs
-          Wazuh Server                  |
-          Wazuh Indexer          +------+------+
-          Wazuh Dashboard        |             |
-               |             Windows 10    Ubuntu Linux
-               |             (Option 1)    (Option 2)
-               |                 |             |
-               |             Wazuh Agent   Wazuh Agent
-               |             Windows Sysmon Linux Sysmon
-               |                 |             |
-               +-----------------+-------------+
+                +-----------+-----------+
+                |                       |
+           Ubuntu Server           Endpoint VMs
+           Wazuh Server                  |
+           Wazuh Indexer          +------+------+
+           Wazuh Dashboard        |             |
+                |             Windows 10    Ubuntu Linux
+                |             (Option 1)    (Option 2)
+                |                 |             |
+                |             Wazuh Agent   Wazuh Agent
+                |             Windows Sysmon Linux Sysmon
+                |                 |             |
+                +-----------------+-------------+
                           |
-                   Centralized Monitoring
+                  Centralized Monitoring
                           |
                    Security Event Analysis
                           |
                    Detection Engineering
                           |
-                     SOC Investigation
+                    SOC Investigation
+                          |
+                  Automated Incident Response
                           |
                     Future Automation
 ```
@@ -140,17 +145,20 @@ The project is divided into documented implementation phases.
 **Status:** Completed
 
 **Windows FIM:**
+
 - Configured File Integrity Monitoring (FIM) on the Windows endpoint.
 - Added `C:\Company Data` as a real-time monitored directory.
 - Modified a test file and verified the generated FIM event in the Wazuh Dashboard.
 
 **Linux FIM:**
+
 - Configured File Integrity Monitoring on the Linux endpoint.
 - Added `/opt/company-data` as a real-time monitored directory.
 - Created a test file named `payroll.txt`.
 - Modified the test file and verified the generated FIM event in the Wazuh Dashboard.
 
 **Custom Detection Rules:**
+
 - Developed a custom Wazuh detection rule using XML.
 - Implemented detection logic for Windows Guest account enablement.
 - Used Windows Security Event ID 4722 as the detection indicator.
@@ -164,7 +172,7 @@ The project is divided into documented implementation phases.
 
 **Status:** Completed
 
-Expanding the lab to support Linux endpoint monitoring alongside the existing Windows environment.
+Expanded the lab to support Linux endpoint monitoring alongside the existing Windows environment.
 
 - Created a dedicated Ubuntu Server virtual machine for Linux endpoint monitoring.
 - Allocated 2 GB RAM, 3 CPU cores, and 40 GB of virtual disk space.
@@ -180,27 +188,46 @@ Expanding the lab to support Linux endpoint monitoring alongside the existing Wi
 
 ### Part 05 – Wazuh Active Response and SSH Brute-Force Prevention
 
-Implemented Wazuh Active Response to automatically block source IP addresses responsible for repeated failed SSH authentication attempts.
+**Status:** Completed
 
-**Key implementations:**
-- Custom SSH brute-force detection rule.
-- Event correlation using source IP and time window.
-- Wazuh Active Response configuration.
-- Automated IP blocking using firewall-drop.
-- Testing and verification of automatic response.
-- Manual restoration of network connectivity.
+Implemented Wazuh Active Response to move beyond passive security monitoring and enable automated responses to detected threats.
 
-[View Documentation](Documentation/SOC_Home_Lab_Wazuh_Active_Response_and_SSH_Brute_Force_Prevention.pdf)
+The objective was to detect repeated failed SSH authentication attempts and automatically block the source IP address responsible for the activity.
+
+**Custom Detection Rule:**
+
+- Created custom Wazuh rule `100101`.
+- Configured detection for three failed SSH authentication attempts.
+- Implemented event correlation using the same source IP address.
+- Set a detection timeframe of 120 seconds.
+- Assigned severity level 10.
+- Mapped the detection to MITRE ATT&CK technique `T1110.001 – Password Guessing`.
+- Tested the rule and verified the generated brute-force alert.
+
+**Active Response Implementation:**
+
+- Explored the built-in Wazuh Active Response scripts.
+- Configured the `firewall-drop` command in `ossec.conf`.
+- Associated Active Response with custom rule `100101`.
+- Configured response execution on the local endpoint.
+- Restarted the Wazuh Manager and verified the available Active Response commands.
+- Generated controlled SSH brute-force activity from the Windows host.
+- Verified automatic source IP blocking through connectivity testing.
+- Inspected Linux iptables rules to identify the blocked source IP.
+- Restored network connectivity by removing the corresponding blocking rules.
+
+**Documentation:** [Part 05 – Wazuh Active Response and SSH Brute-Force Prevention](Documentation/SOC_Home_Lab_Wazuh_Active_Response_and_SSH_Brute_Force_Prevention.pdf)
 
 ## Custom Detection Rules
 
 This section contains custom Wazuh detection rules developed and tested as part of the lab.
 
-| Rule ID | Detection | Event ID | Severity |
+| Rule ID | Detection | Event / Source | Severity |
 |---|---|---|---|
-| 100472 | Windows Guest account enabled | 4722 | 10 |
+| 100472 | Windows Guest account enabled | Windows Event ID 4722 | 10 |
+| 100101 | SSH brute-force detection | Rule 5760 correlation | 10 |
 
-### Windows Guest Account Enabled
+### Windows Guest Account Enabled – Rule 100472
 
 **Detection objective:** Identify when the built-in Windows Guest account is enabled.
 
@@ -213,6 +240,63 @@ This section contains custom Wazuh detection rules developed and tested as part 
 **Validation:** Enabled the Guest account in the Windows endpoint and verified that Wazuh generated an alert matching custom rule ID `100472`.
 
 **Rule file:** [windows-guest-account-enabled.xml](Custom-Rules/windows-guest-account-enabled.xml)
+
+### SSH Brute-Force Detection – Rule 100101
+
+**Detection objective:** Identify repeated failed SSH password authentication attempts originating from the same source IP address.
+
+**Detection logic:**
+
+- Use existing Wazuh rule `5760` as the matching event source.
+- Correlate three matching events.
+- Require the events to originate from the same source IP using `<same_source_ip />`.
+- Apply a correlation timeframe of 120 seconds.
+- Generate a severity level 10 alert.
+
+**MITRE ATT&CK Mapping:** T1110.001 – Password Guessing.
+
+**Validation:** Generated three failed SSH authentication attempts from the Windows host and verified that Wazuh successfully triggered custom rule `100101`.
+
+**Active Response:** Associated the detection rule with the built-in `firewall-drop` script to automatically block the offending source IP address.
+
+## Automated Incident Response
+
+This section demonstrates how Wazuh can move beyond detecting suspicious activity to performing automated security actions.
+
+### SSH Brute-Force Response Workflow
+
+```text
+Windows Host
+     |
+     | Failed SSH Authentication Attempts
+     v
+Linux Endpoint
+     |
+     | Authentication Events
+     v
+Wazuh Detection Engine
+     |
+     | Custom Rule 100101
+     | 3 attempts / 120 seconds
+     v
+Wazuh Active Response
+     |
+     | firewall-drop
+     v
+Linux Firewall (iptables)
+     |
+     | Block Source IP
+     v
+Network Connectivity Interrupted
+```
+
+**Response mechanism:** Wazuh Active Response using `firewall-drop`.
+
+**Trigger:** Custom detection rule `100101`.
+
+**Execution location:** Local endpoint.
+
+**Testing:** Verified the blocking behavior through continuous ping monitoring, SSH connectivity testing, Wazuh Discover events, and Linux firewall inspection.
 
 ## Technologies and Tools
 
@@ -230,7 +314,9 @@ This section contains custom Wazuh detection rules developed and tested as part 
 | OpenSSH | Remote Linux administration |
 | PowerShell | Windows administration and testing |
 | Bash | Linux administration and testing |
+| iptables | Linux firewall and IP blocking |
 | XML | Sysmon configuration and custom detection rule development |
+| Wazuh Active Response | Automated security response |
 | Python | Planned security automation |
 | Wazuh API | Planned security automation and integration |
 
@@ -246,14 +332,16 @@ Wazuh-SOC-Home-Lab/
 │   ├── SOC_Home_Lab_Part_02_Agent_Deployment_and_Sysmon_Integration.pdf
 │   ├── Part_03_Wazuh_Dashboard_Creation_and_Customization.pdf
 │   ├── SOC_Home_Lab_Part_04_File_Integrity_Monitoring_and_Custom_Detection_Rules.pdf
-│   └── SOC_Home_Lab_Linux_Endpoint_and_Sysmon_Integration.pdf
+│   ├── SOC_Home_Lab_Linux_Endpoint_and_Sysmon_Integration.pdf
+│   └── SOC_Home_Lab_Wazuh_Active_Response_and_SSH_Brute_Force_Prevention.pdf
 │
 ├── Screenshots/
 │   ├── Architecture/
 │   ├── Wazuh-Server/
 │   ├── Agents/
 │   ├── Sysmon/
-│   └── Dashboards/
+│   ├── Dashboards/
+│   └── Active-Response/
 │
 ├── Custom-Rules/
 │   ├── README.md
@@ -280,6 +368,10 @@ Through this project, I have gained hands-on experience with:
 - Windows security event analysis.
 - Security dashboards and data visualization.
 - Detection engineering fundamentals.
+- SSH authentication monitoring and brute-force detection.
+- Event correlation using source IP addresses and time windows.
+- Wazuh Active Response configuration and testing.
+- Automated IP blocking using Linux firewall rules.
 - Linux endpoint administration and monitoring.
 - Cross-platform security monitoring.
 
@@ -293,8 +385,8 @@ The lab will continue to evolve with additional SOC capabilities, including:
 - Alert triage and incident investigation workflows.
 - Wazuh API integration.
 - Python-based security automation.
-- Wazuh Active Response implementation.
-- Automated endpoint response testing across Windows and Linux.
+- Automated alert enrichment and investigation.
+- Further Active Response scenarios across Windows and Linux endpoints.
 
 ## Disclaimer
 
