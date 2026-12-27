@@ -178,15 +178,19 @@ Expanding the lab to support Linux endpoint monitoring alongside the existing Wi
 
 **Documentation:** [Linux Endpoint Deployment and Sysmon Integration](Documentation/SOC_Home_Lab_Linux_Endpoint_and_Sysmon_Integration.pdf)
 
-### Phase 05 – Wazuh Active Response
+### Part 05 – Wazuh Active Response and SSH Brute-Force Prevention
 
-**Status:** Planned
+Implemented Wazuh Active Response to automatically block source IP addresses responsible for repeated failed SSH authentication attempts.
 
-- Explore Wazuh Active Response capabilities.
-- Configure automated responses to selected security events.
-- Develop and test response scripts.
-- Validate automated response execution on monitored endpoints.
-- Investigate the integration of automated response workflows across Windows and Linux.
+**Key implementations:**
+- Custom SSH brute-force detection rule.
+- Event correlation using source IP and time window.
+- Wazuh Active Response configuration.
+- Automated IP blocking using firewall-drop.
+- Testing and verification of automatic response.
+- Manual restoration of network connectivity.
+
+[View Documentation](Documentation/SOC_Home_Lab_Wazuh_Active_Response_and_SSH_Brute_Force_Prevention.pdf)
 
 ## Custom Detection Rules
 
